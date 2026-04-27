@@ -1,0 +1,222 @@
+
+<style>
+  * { box-sizing: border-box; }
+  .wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .day-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-bottom: 10px; overflow: hidden; }
+  .day-header { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; }
+  .day-header:hover { background: var(--color-background-secondary); }
+  .day-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+  .day-info { flex: 1; min-width: 0; }
+  .day-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .day-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 1px; }
+  .chev { font-size: 13px; color: var(--color-text-tertiary); transition: transform 0.2s; }
+  .open .chev { transform: rotate(90deg); }
+  .day-body { display: none; border-top: 0.5px solid var(--color-border-tertiary); }
+  .open .day-body { display: block; }
+  .step { display: flex; }
+  .step-col { flex: 1; padding: 12px 14px; border-right: 0.5px solid var(--color-border-tertiary); min-width: 0; }
+  .step-col:last-child { border-right: none; }
+  .step-label { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; color: var(--color-text-tertiary); margin-bottom: 6px; text-transform: uppercase; }
+  .step-items { list-style: none; padding: 0; margin: 0; }
+  .step-items li { font-size: 12px; color: var(--color-text-primary); padding: 2px 0; line-height: 1.5; display: flex; gap: 6px; align-items: flex-start; }
+  .step-items li::before { content: "·"; color: var(--color-text-tertiary); flex-shrink: 0; }
+  .td-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 20px; margin-bottom: 5px; font-weight: 500; }
+  .td-org { background: #EEEDFE; color: #534AB7; }
+  .td-new { background: #E1F5EE; color: #0F6E56; }
+  .td-imp { background: #FAECE7; color: #993C1D; }
+  .td-mig { background: #FAEEDA; color: #854F0B; }
+  .arrow-row { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; background: var(--color-background-secondary); border-top: 0.5px solid var(--color-border-tertiary); flex-wrap: wrap; }
+  .arrow-step { font-size: 11px; color: var(--color-text-secondary); }
+  .arrow { font-size: 13px; color: var(--color-text-tertiary); }
+  .tip-row { padding: 8px 14px; border-top: 0.5px solid var(--color-border-tertiary); font-size: 11px; color: var(--color-text-secondary); background: var(--color-background-secondary); }
+  .done-btn { font-size: 11px; padding: 2px 10px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; flex-shrink: 0; }
+  .done-btn.done { background: #EAF3DE; color: #3B6D11; border-color: #C0DD97; }
+  .pbar-wrap { margin-bottom: 14px; }
+  .pbar-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .pbar { height: 3px; background: var(--color-border-tertiary); border-radius: 2px; }
+  .pbar-fill { height: 100%; border-radius: 2px; background: #1D9E75; width: 0%; transition: width 0.3s; }
+  .revision-note { font-size: 11px; color: #854F0B; background: #FAEEDA; border-radius: var(--border-radius-md); padding: 8px 12px; margin-bottom: 14px; border: 0.5px solid #FAC775; }
+</style>
+
+<div class="wrap">
+  <h2 class="sr-only">9-day content plan: Udemy to Tutorials Dojo to scenario, revision week separate</h2>
+
+  <div class="revision-note">Timed mocks, Review Mode, and weak-area drilling are reserved for your revision week. These 9 days = content only.</div>
+
+  <div class="pbar-wrap">
+    <div class="pbar-label"><span>Progress</span><span id="pct">0 / 9 days done</span></div>
+    <div class="pbar"><div class="pbar-fill" id="pbar"></div></div>
+  </div>
+
+  <div id="container"></div>
+</div>
+
+<script>
+const colors = [
+  {bg:'#EEEDFE',c:'#534AB7'},
+  {bg:'#E1F5EE',c:'#0F6E56'},
+  {bg:'#FAECE7',c:'#993C1D'},
+  {bg:'#FAEEDA',c:'#854F0B'},
+  {bg:'#E6F1FB',c:'#185FA5'},
+  {bg:'#FCEBEB',c:'#A32D2D'},
+  {bg:'#EAF3DE',c:'#3B6D11'},
+  {bg:'#F1EFE8',c:'#5F5E5A'},
+  {bg:'#FBEAF0',c:'#993556'},
+];
+
+const days = [
+  {
+    date: "May 2 · Day 1",
+    title: "Accounts, organizations & identity",
+    udemy: ["S2: AWS Accounts and Organizations (1hr 14min) — 1 video left", "S3: Identity Management and Permissions (1hr 38min)"],
+    td: { label: "Design Solutions for Organizational Complexity", cls: "td-org", action: "20 questions — Section-Based mode only" },
+    scenario: "Multi-account org design with SCP + permission boundary scenario",
+    tip: "S2 is almost done — finish it fast. Spend most time on S3. IAM is everywhere in this exam."
+  },
+  {
+    date: "May 3 · Day 2",
+    title: "Directory, federation & advanced VPC",
+    udemy: ["S4: AWS Directory Services and Federation (24min)", "S5: Advanced Amazon VPC (1hr 45min)"],
+    td: { label: "Design Solutions for Organizational Complexity", cls: "td-org", action: "Remaining questions — finish this section completely" },
+    scenario: "Hybrid DNS + VPC peering vs Transit Gateway design decision",
+    tip: "After today you are done with the Org Complexity section in TD. Screenshot your domain score — you will compare it during revision week."
+  },
+  {
+    date: "May 4 · Day 3",
+    title: "Hybrid connectivity & compute",
+    udemy: ["S6: Hybrid Connectivity (28min)", "S7: Compute, Auto Scaling, and Load Balancing (1hr 57min)"],
+    td: { label: "Design for New Solutions", cls: "td-new", action: "20–25 questions — start this section" },
+    scenario: "Direct Connect + VPN failover architecture with BGP path selection",
+    tip: "S7 is the longest section at 22 videos. Focus on ASG policies (step, target, predictive) and Spot mixed-instance strategies — both are exam staples."
+  },
+  {
+    date: "May 5 · Day 4",
+    title: "Storage & DNS / caching",
+    udemy: ["S8: AWS Storage Services (1hr 22min)", "S9: DNS, Caching, and Performance Optimization (1hr 9min)"],
+    td: { label: "Design for New Solutions", cls: "td-new", action: "20–25 more questions from this section" },
+    scenario: "S3 storage tiering + CloudFront origin design for a global media platform",
+    tip: "S9 covers Route 53 + CloudFront — heavily tested and often misunderstood. Don't rush. Know every Route 53 routing policy cold."
+  },
+  {
+    date: "May 6 · Day 5",
+    title: "Databases & serverless",
+    udemy: ["S10: AWS Database Services (1hr 12min)", "S11: Serverless Applications (1hr 41min)"],
+    td: { label: "Design for New Solutions", cls: "td-new", action: "20–25 more questions — nearly finish this section" },
+    scenario: "DynamoDB vs Aurora Global for a multi-region fintech app with <1s RPO",
+    tip: "S11 is dense — Lambda concurrency, provisioned concurrency, and Lambda@Edge are all tested differently. Treat each as a separate mental model."
+  },
+  {
+    date: "May 7 · Day 6",
+    title: "Containers, PaaS & deployment",
+    udemy: ["S12: Docker Containers and PaaS (1hr 45min)", "S13: Deployment and Management"],
+    td: { label: "Design for New Solutions", cls: "td-new", action: "Finish remaining questions — complete this section today" },
+    scenario: "ECS Fargate vs EKS deployment choice for a microservices migration",
+    tip: "After today you complete the New Solutions section in TD — your biggest domain at 29%. Screenshot the score."
+  },
+  {
+    date: "May 8 · Day 7",
+    title: "Migration, analytics & monitoring",
+    udemy: ["S14: Migration and Transfer Services (26min)", "S15: Analytics Services (36min)", "S16: Monitoring, Logging and Auditing (37min)"],
+    td: { label: "Accelerate Workload Migration and Modernization", cls: "td-mig", action: "All questions from this section" },
+    scenario: "7R strategy + MGN vs DMS decision for a legacy on-prem Oracle migration",
+    tip: "S14 is short but the MGN vs DMS vs DataSync decision tree is critical. Draw it out on paper — it will stick better than reading it."
+  },
+  {
+    date: "May 9 · Day 8",
+    title: "Security defense in depth & additional services",
+    udemy: ["S17: Security: Defense in Depth (1hr 34min)", "S18: Additional Services (36min)"],
+    td: { label: "Continuous Improvement for Existing Solutions", cls: "td-imp", action: "All questions from this section" },
+    scenario: "Multi-layer security architecture: WAF + Shield + GuardDuty + Security Hub across org accounts",
+    tip: "S17 has 19 videos — treat GuardDuty, Security Hub, Inspector, and Macie as four separate mental models. Each detects different things."
+  },
+  {
+    date: "May 10 · Day 9",
+    title: "Sample test + GitHub notes + hardest scenario",
+    udemy: ["S19: Udemy Sample Practice Test — attempt it now", "S20: Check Additional Training Resources for any gaps"],
+    td: { label: "Any section you felt weakest in — Section-Based only, no timed mock yet", cls: "td-imp", action: "Targeted 15–20 questions on your weakest domain" },
+    scenario: "Full end-to-end architecture: greenfield SaaS on AWS — compute, data, networking, security, DR, observability",
+    tip: "Timed mocks start revision week, not today. Today is about finding gaps, not testing under pressure. The sample test shows you where to focus next week."
+  }
+];
+
+const container = document.getElementById('container');
+let done = new Set();
+
+function updateBar() {
+  document.getElementById('pbar').style.width = Math.round((done.size/days.length)*100)+'%';
+  document.getElementById('pct').textContent = done.size+' / '+days.length+' days done';
+}
+
+days.forEach((d,i) => {
+  const col = colors[i];
+  const card = document.createElement('div');
+  card.className = 'day-card';
+
+  card.innerHTML = `
+    <div class="day-header">
+      <div class="day-num" style="background:${col.bg};color:${col.c};">${i+1}</div>
+      <div class="day-info">
+        <div class="day-name">${d.title}</div>
+        <div class="day-sub">${d.date}</div>
+      </div>
+      <button class="done-btn" data-i="${i}">Mark done</button>
+      <span class="chev">›</span>
+    </div>
+    <div class="day-body">
+      <div class="step">
+        <div class="step-col">
+          <div class="step-label">1 · Udemy</div>
+          <ul class="step-items">${d.udemy.map(u=>`<li>${u}</li>`).join('')}</ul>
+        </div>
+        <div class="step-col">
+          <div class="step-label">2 · Tutorials Dojo</div>
+          <div class="td-badge ${d.td.cls}">${d.td.label}</div>
+          <ul class="step-items"><li>${d.td.action}</li></ul>
+        </div>
+        <div class="step-col">
+          <div class="step-label">3 · Scenario with me</div>
+          <ul class="step-items">
+            <li>${d.scenario}</li>
+            <li>Say "Day ${i+1} done" and I run it</li>
+          </ul>
+        </div>
+      </div>
+      <div class="arrow-row">
+        <span class="arrow-step">Watch video</span>
+        <span class="arrow">›</span>
+        <span class="arrow-step">TD Section-Based questions</span>
+        <span class="arrow">›</span>
+        <span class="arrow-step">Read every explanation</span>
+        <span class="arrow">›</span>
+        <span class="arrow-step">Scenario with me</span>
+      </div>
+      <div class="tip-row">Tip — ${d.tip}</div>
+    </div>
+  `;
+
+  card.querySelector('.day-header').addEventListener('click', e => {
+    if(e.target.classList.contains('done-btn')) return;
+    card.classList.toggle('open');
+  });
+
+  card.querySelector('.done-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    const btn = e.target;
+    if(done.has(i)) {
+      done.delete(i);
+      btn.classList.remove('done');
+      btn.textContent = 'Mark done';
+      card.style.opacity = '1';
+    } else {
+      done.add(i);
+      btn.classList.add('done');
+      btn.textContent = '✓ Done';
+      card.classList.remove('open');
+      card.style.opacity = '0.55';
+    }
+    updateBar();
+  });
+
+  container.appendChild(card);
+});
+</script>
